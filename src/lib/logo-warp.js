@@ -1,6 +1,9 @@
 /**
  * Smooth "feather unfold" for the Upupa logo.
  *
+ * Hoopoe crest "flick": the crest folds in a little, springs open wider than
+ * normal, then settles back with a soft ripple running up the feathers.
+ *
  * Why this exists: the previous animation cut the crest into loose pieces and
  * crossfaded between them, so half the crest disappeared mid-animation and the
  * feathers looked detached. This version never cuts the logo apart. It bends
@@ -18,14 +21,26 @@
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 
-// Where the crest fans out from, and which way it points (image fractions).
-const PIVOT = { x: 0.52, y: 0.66 };
-const AXIS = -115 * DEG; // crest centre direction (up and to the left)
+// Where the crest fans out from (the crown), and which way it points. Image fractions.
+// These match logo-transparent.webp (944x873, tightly cropped). Re-measure if the logo image changes.
+const PIVOT = { x: 0.43, y: 0.545 };
+const AXIS = -98 * DEG; // crest centre direction (straight up, leaning slightly back)
 
 // How much it moves. Small numbers = subtle and smooth.
-const FAN = 0.30; // extra spread: feathers at +-55deg move about +-9deg
-const RIPPLE = 5 * DEG; // size of the travelling wave
-const LIFT = 0.05; // feathers stretch outward by 3.5%
+const FAN = 0.26; // spread change per radian from the axis: outer feathers swing ~+-17deg at the peak
+const RIPPLE = 4 * DEG; // size of the travelling wave
+const LIFT = 0.07; // feathers shorten when folded / stretch when open
+
+// Fold -> flick open -> settle. f(q) is 0 at both ends, negative = folded, positive = flared.
+function flick(q) {
+  const damped = -Math.sin(TAU * 1.5 * q) * Math.exp(-1.1 * q);
+  const settle = 1 - smoothStep(0.72, 1, q); // ease to exactly 0 at the end
+  return damped * settle * 1.25;
+}
+function smoothStep(a, b, x) {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -47,7 +62,6 @@ export function createLogoWarp(canvas, img, opts = {}) {
   let SW = 0, SH = 0; // source size in pixels (= canvas size * SS)
   let taps = 4; // samples per output pixel
   let out = null; // ImageData we write each frame
-  let box = 0; // logo box size in canvas pixels
   let ox = 0, oy = 0; // where the logo sits inside the canvas
   let iw = 0, ih = 0; // logo size in canvas pixels
 
@@ -59,11 +73,13 @@ export function createLogoWarp(canvas, img, opts = {}) {
     H = Math.max(8, Math.round(canvas.offsetHeight * dpr * pixelScale));
     canvas.width = W;
     canvas.height = H;
-    // The visible logo box is the canvas minus the bleed on every side.
-    box = Math.min(W, H) / (1 + bleed * 2);
-    const ratio = img.naturalWidth / img.naturalHeight;
-    ih = ratio >= 1 ? box / ratio : box;
-    iw = ratio >= 1 ? box : box * ratio;
+    // The visible logo box is the canvas minus the bleed on every side; the image
+    // sits inside it like object-fit: contain.
+    const markW = W / (1 + bleed * 2);
+    const markH = H / (1 + bleed * 2);
+    const scale = Math.min(markW / img.naturalWidth, markH / img.naturalHeight);
+    iw = img.naturalWidth * scale;
+    ih = img.naturalHeight * scale;
     ox = Math.round((W - iw) / 2);
     oy = Math.round((H - ih) / 2);
 
@@ -115,7 +131,9 @@ export function createLogoWarp(canvas, img, opts = {}) {
     if (!src) resize();
     const q = Math.min(1, Math.max(0, progress));
     // Starts and ends at rest with zero speed: no snap at either end.
-    const s = Math.sin(Math.PI * q) ** 2;
+    const env = Math.sin(Math.PI * q) ** 2; // ripple strength
+    const f = flick(q); // fold / flare
+    const active = env > 0.0005 || Math.abs(f) > 0.0005;
     const px = ox + PIVOT.x * iw;
     const py = oy + PIVOT.y * ih;
     const data = out.data;
@@ -134,19 +152,20 @@ export function createLogoWarp(canvas, img, opts = {}) {
             const r = Math.hypot(dx, dy);
             const rn = r / ih; // distance in logo heights
 
-            if (s > 0.0005 && rn > 0.05) {
+            if (active && rn > 0.04) {
               const a = Math.atan2(dy, dx);
               // Signed angle from the crest axis, wrapped to -pi..pi.
               let d = a - AXIS;
               d = Math.atan2(Math.sin(d), Math.cos(d));
               // Only the crest moves; head, beak and body stay put.
-              const wa = 1 - smooth(55 * DEG, 100 * DEG, Math.abs(d));
-              const wr = smooth(0.1, 0.3, rn);
-              const w = s * wa * wr;
+              const wa = 1 - smooth(80 * DEG, 118 * DEG, Math.abs(d));
+              const wr = smooth(0.13, 0.30, rn); // feather roots (near the head) stay put, tips move
+              const wy = 1 - smooth(py + 0.03 * ih, py + 0.11 * ih, Y); // nothing below the crown moves (head, neck)
+              const w = wa * wr * wy;
               if (w > 0.0005) {
-                const wave = Math.sin(TAU * (rn / 0.55 - q * cycles));
-                const shift = FAN * w * d + RIPPLE * w * wave; // angular displacement
-                const rs = r / (1 + LIFT * w);
+                const wave = Math.sin(TAU * (rn / 0.45 - q * cycles));
+                const shift = FAN * f * w * d + RIPPLE * env * w * wave; // angular displacement
+                const rs = r / (1 + LIFT * f * w);
                 const as = a - shift;
                 sx = px + rs * Math.cos(as);
                 sy = py + rs * Math.sin(as);

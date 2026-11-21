@@ -1,14 +1,15 @@
 ---
 /**
- * UPUPA Travel – neon hoopoe logo with a smooth click animation.
+ * UPUPA Travel – neon hoopoe logo with a smooth click animation
+ * (the crest folds in, flicks open and settles, like a real hoopoe).
  *
  * Files this needs:
  *   src/components/Logo.astro                         (this file)
  *   src/lib/logo-warp.js                              (the animation maths)
  *   public/images/brand/upupa-flame/logo-transparent.webp
  *
- * The animation bends the ONE complete logo image (feathers fan out and a soft
- * ripple runs up them), so nothing is ever cut apart or crossfaded. The old
+ * The animation bends the ONE complete logo image (crest folds, flares, and a soft
+ * ripple runs up the feathers), so nothing is ever cut apart or crossfaded. The old
  * feather-N.webp / head.webp files are no longer used and can be deleted.
  */
 import { SITE } from "../lib/site.js";
@@ -36,8 +37,8 @@ const logoSrc = `${base}images/brand/upupa-flame/logo-transparent.webp`;
       class="upupa-flame-still"
       src={logoSrc}
       alt=""
-      width="720"
-      height="770"
+      width="944"
+      height="873"
       decoding="async"
       draggable="false"
     />
@@ -65,7 +66,7 @@ const logoSrc = `${base}images/brand/upupa-flame/logo-transparent.webp`;
   .upupa-flame-mark {
     position: relative;
     display: inline-block;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 944 / 873; /* matches logo-transparent.webp */
     flex-shrink: 0;
     padding: 0;
     overflow: visible;
@@ -74,6 +75,11 @@ const logoSrc = `${base}images/brand/upupa-flame/logo-transparent.webp`;
     box-shadow: none;
     line-height: 0;
     transition: filter .4s ease, transform .4s cubic-bezier(.22, 1, .36, 1);
+  }
+  /* Bigger than before: the logo image is now cropped tight, so it fills its box. */
+  .upupa-flame-link .upupa-flame-mark.site-logo { height: 4rem; }
+  @media (min-width: 768px) {
+    .upupa-flame-link .upupa-flame-mark.site-logo { height: 5.25rem; }
   }
   .upupa-flame-still {
     display: block;
