@@ -1,16 +1,12 @@
 ---
 /**
- * UPUPA Travel – neon hoopoe logo with a smooth click animation
- * (the crest folds in, flicks open and settles, like a real hoopoe).
+ * UPUPA Travel logo: hoopoe video, direction follows the click side.
  *
- * Files this needs:
- *   src/components/Logo.astro                         (this file)
- *   src/lib/logo-warp.js                              (the animation maths)
- *   public/images/brand/upupa-flame/logo-transparent.webp
- *
- * The animation bends the ONE complete logo image (crest folds, flares, and a soft
- * ripple runs up the feathers), so nothing is ever cut apart or crossfaded. The old
- * feather-N.webp / head.webp files are no longer used and can be deleted.
+ * Needs in public/videos/:
+ *   hoopoe-idle.webp              (resting frame, open crest)
+ *   hoopoe-left.webm  / .mp4
+ *   hoopoe-right.webm / .mp4
+ * Safari/iOS uses only the .mp4 files. H.264 has no transparency; HEVC alpha does.
  */
 import { SITE } from "../lib/site.js";
 
@@ -23,27 +19,23 @@ interface Props {
 const { href, size = "h-12 md:h-14", variant = "header" } = Astro.props;
 const onDark = variant === "footer";
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
-const logoSrc = `${base}images/brand/upupa-flame/logo-transparent.webp`;
+const videos = `${base}videos/`;
 ---
 
 <a
   href={href}
-  class="upupa-flame-link group flex shrink-0 items-center gap-2 sm:gap-3"
+  class="upupa-flame-link group flex shrink-0 items-center gap-3 md:gap-4"
   aria-label={`${SITE.name} — go to homepage`}
   data-upupa-flame="true"
 >
-  <span class={`upupa-flame-mark ${size}`} aria-hidden="true">
-    <img
-      class="upupa-flame-still"
-      src={logoSrc}
-      alt=""
-      width="944"
-      height="873"
-      decoding="async"
-      draggable="false"
-    />
-    <!-- Drawn on click only. Slightly larger than the logo so the feathers have room to fan out. -->
-    <canvas class="upupa-flame-canvas"></canvas>
+  <span class={`upupa-flame-mark ${size} ${onDark ? "" : "on-light"}`} aria-hidden="true">
+    <img class="upupa-idle" src={`${videos}hoopoe-idle.webp`} alt="" width="672" height="608" decoding="async" draggable="false" />
+    {["left", "right"].map((side) => (
+      <video class="upupa-video" data-side={side} muted playsinline preload="auto" disablepictureinpicture tabindex="-1">
+        <source src={`${videos}hoopoe-${side}.webm`} type="video/webm" />
+        <source src={`${videos}hoopoe-${side}.mp4`} type="video/mp4" />
+      </video>
+    ))}
   </span>
   <span class="flex flex-col leading-none">
     <span
@@ -61,129 +53,145 @@ const logoSrc = `${base}images/brand/upupa-flame/logo-transparent.webp`;
 </a>
 
 <style is:global>
-  .upupa-flame-link { text-decoration: none; border-radius: 8px; --upupa-hover-scale: 1.15; /* how much the logo grows on hover */ }
+  .upupa-flame-link { text-decoration: none; border-radius: 8px; }
   .upupa-flame-link:focus-visible { outline: 2px solid #ee2ea8; outline-offset: 5px; }
   .upupa-flame-mark {
     position: relative;
     display: inline-block;
-    aspect-ratio: 944 / 873; /* matches logo-transparent.webp */
+    aspect-ratio: 622 / 511; /* fits the fully open wings */
     flex-shrink: 0;
     padding: 0;
-    overflow: visible;
+    overflow: hidden; /* never draws over the wordmark */
     background: transparent !important;
     border: 0;
     box-shadow: none;
     line-height: 0;
-    transition: filter .4s ease, transform .4s cubic-bezier(.22, 1, .36, 1);
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.28)); /* the only filter */
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .upupa-flame-mark.is-lifted { transform: scale(1.04); } /* about 2px per side */
   /* Bigger than before: the logo image is now cropped tight, so it fills its box. */
   .upupa-flame-link .upupa-flame-mark.site-logo { height: 4rem; }
   @media (min-width: 768px) {
     .upupa-flame-link .upupa-flame-mark.site-logo { height: 5.25rem; }
   }
-  .upupa-flame-still {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    user-select: none;
-  }
-  /* 12% bigger than the logo on every side: this is the room the feathers fan into.
-     Must match `bleed` in logo-warp.js (0.12). */
-  .upupa-flame-canvas {
+  /* The 672x608 frame is cropped to the area the bird uses.
+     Idle and videos share these numbers, so framing matches. */
+  .upupa-idle, .upupa-video {
     position: absolute;
-    inset: -12%;
-    width: 124%;
-    height: 124%;
+    left: -3.86%;
+    top: -3.72%;
+    width: 108.04%;
+    height: 118.98%;
+    max-width: none; /* Tailwind would shrink it */
+    object-fit: contain;
     pointer-events: none;
-    visibility: hidden;
+    user-select: none;
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  /* Grows on hover. It stays sharp because the still image is much bigger than
-     it is shown, and the click animation draws its canvas at the grown size
-     (see pixelScale in the script), so nothing is stretched. */
-  .upupa-flame-link:hover .upupa-flame-mark,
-  .upupa-flame-link:focus-visible .upupa-flame-mark {
-    transform: scale(var(--upupa-hover-scale));
-    filter: drop-shadow(0 0 9px rgba(237, 52, 164, .25));
-  }
-  /* While playing, the canvas shows the exact same logo, bent. The still image
-     is hidden under it, so the swap at the start and end is invisible. */
-  .upupa-flame-link.is-playing .upupa-flame-still { visibility: hidden; }
-  .upupa-flame-link.is-playing .upupa-flame-canvas { visibility: visible; }
-  .upupa-flame-link.is-playing .upupa-flame-mark {
-    transform: scale(var(--upupa-hover-scale)); /* same size as hover: no jump on click */
-    filter: drop-shadow(0 0 10px rgba(251, 71, 153, .3));
-  }
+  /* clips start facing left: mirror them to match the right-facing idle */
+  .upupa-video { opacity: 0; transform: scaleX(-1) scale(0.97); }
+  .upupa-video.is-active { opacity: 1; transform: scaleX(-1) scale(1); }
+  .upupa-idle.is-hidden { opacity: 0; }
 </style>
 
 <script>
-  import { createLogoWarp } from "../lib/logo-warp.js";
   import { playUpupaSound } from "../lib/logo-sound.js";
 
-  const DURATION = 4000; // ms for the whole unfold-and-settle (the sound is 4 s too)
-  const RIPPLES = 3; // ripples that run up the feathers during that time
+  const SPEED = 1.5; // 1 = original speed (8-9 s)
+  const FADE = 320; // ms, must match the CSS transitions
+  const OVERLAP = 120; // ms both birds stay visible
+  const END_AT = { left: Infinity, right: 9 }; // right clip opens again after 9 s
 
-  function bindUpupaFlame() {
+  function bindUpupaLogo() {
     document.querySelectorAll<HTMLAnchorElement>('[data-upupa-flame="true"]').forEach((link) => {
       if (link.dataset.logoBound) return;
       link.dataset.logoBound = "true";
 
-      const img = link.querySelector<HTMLImageElement>(".upupa-flame-still");
-      const canvas = link.querySelector<HTMLCanvasElement>(".upupa-flame-canvas");
-      let warp: ReturnType<typeof createLogoWarp> | null = null;
+      const mark = link.querySelector<HTMLElement>(".upupa-flame-mark")!;
+      const idle = link.querySelector<HTMLImageElement>(".upupa-idle")!;
+      const videos = Array.from(link.querySelectorAll<HTMLVideoElement>(".upupa-video"));
+      const apple = /apple/i.test(navigator.vendor); // Safari drops WebM transparency
 
-      link.addEventListener("click", async (event: MouseEvent) => {
+      videos.forEach((v) => {
+        v.muted = true;
+        v.addEventListener("error", () => console.error("Logo video error:", v.dataset.side, v.error));
+        v.querySelectorAll("source").forEach((src) =>
+          src.addEventListener("error", () => console.error("Logo source missing or unsupported:", src.src)));
+        if (apple) v.querySelector('source[type="video/webm"]')?.remove();
+        v.load();
+      });
+
+      link.addEventListener("click", (event: MouseEvent) => {
         if (
           event.defaultPrevented || event.button !== 0 ||
           event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-          !img || !canvas
+          link.classList.contains("is-playing") // second click: navigate now
         ) return;
 
-        event.preventDefault();
-        if (link.classList.contains("is-playing")) return;
-        playUpupaSound(); // must run right here, inside the click, or browsers block it
+        const rect = mark.getBoundingClientRect();
+        // event.detail is 0 for keyboard clicks
+        const side = event.detail && event.clientX > rect.left + rect.width / 2 ? "right" : "left";
+        // mirrored playback swaps which clip turns which way
+        const clip = side === "left" ? "right" : "left";
+        const video = videos.find((v) => v.dataset.side === clip)!;
+        playUpupaSound();
 
-        const target = new URL(link.href, window.location.href);
-        const current = new URL(window.location.href);
-        const samePage = target.pathname === current.pathname && target.search === current.search;
-        const go = () => {
-          if (samePage) window.scrollTo({ top: 0, behavior: "smooth" });
-          else window.location.assign(target.href);
-        };
-
-        try {
-          if (!img.complete) await img.decode();
-          // Show the canvas at the logo's current on-screen size.
-          canvas.style.visibility = "visible"; // so it can be measured
-          // Draw at the hover size so the bitmap is never stretched (stays sharp).
-          const pixelScale = parseFloat(getComputedStyle(link).getPropertyValue("--upupa-hover-scale")) || 1.15;
-          if (!warp) warp = createLogoWarp(canvas, img, { bleed: 0.12, pixelScale, cycles: RIPPLES });
-          else warp.resize();
-          canvas.style.visibility = "";
-          warp.draw(0); // identical to the still logo, so the swap is invisible
-        } catch {
-          go(); // if anything goes wrong, just navigate
+        // missing or unsupported: let the link work normally
+        if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+          console.error("Logo video unavailable:", side, video.error);
           return;
         }
+        event.preventDefault();
+
+        const target = new URL(link.href);
+        const samePage = target.pathname === location.pathname && target.search === location.search;
+        if (samePage) window.scrollTo({ top: 0, behavior: "smooth" });
+
+        let done = false;
+        let timer = 0;
+        let hideIdle = 0;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          clearTimeout(hideIdle);
+          idle.classList.remove("is-hidden"); // idle returns first
+          window.setTimeout(() => {
+            video.classList.remove("is-active");
+            mark.classList.remove("is-lifted");
+            window.setTimeout(() => {
+              video.pause();
+              video.currentTime = 0; // rewind only once invisible
+              link.classList.remove("is-playing");
+              if (!samePage) location.assign(target.href);
+            }, FADE);
+          }, OVERLAP);
+        };
+        const watch = () => {
+          if (done) return;
+          if (video.ended || video.currentTime >= END_AT[clip]) finish();
+          else requestAnimationFrame(watch);
+        };
 
         link.classList.add("is-playing");
-        const start = performance.now();
-        const tick = (now: number) => {
-          const q = Math.min(1, (now - start) / DURATION);
-          warp!.draw(q);
-          if (q < 1) {
-            requestAnimationFrame(tick);
-          } else {
-            link.classList.remove("is-playing");
-            go();
-          }
-        };
-        requestAnimationFrame(tick);
+        video.currentTime = 0;
+        video.playbackRate = SPEED;
+        timer = window.setTimeout(finish, 12000 / SPEED); // stall safety
+        video.play().then(() => {
+          if (done) return;
+          video.classList.add("is-active");
+          hideIdle = window.setTimeout(() => idle.classList.add("is-hidden"), OVERLAP);
+          mark.classList.add("is-lifted");
+          requestAnimationFrame(watch);
+        }).catch((err) => {
+          console.error("Logo video play() failed:", video.currentSrc, err);
+          finish();
+        });
       });
     });
   }
 
-  bindUpupaFlame();
-  document.addEventListener("astro:page-load", bindUpupaFlame);
+  bindUpupaLogo();
+  document.addEventListener("astro:page-load", bindUpupaLogo);
 </script>
