@@ -28,7 +28,7 @@ const videos = `${base}videos/`;
   data-upupa-flame="true"
 >
   <span class="upupa-lockup relative block">
-    <span class="absolute bottom-full right-0 mb-0.5 flex items-baseline gap-[0.3em] whitespace-nowrap text-[18px] font-bold leading-none sm:text-[21px] md:text-[26px]">
+    <span class="upupa-tagline absolute bottom-full right-0 mb-0.5 flex items-baseline gap-[0.3em] whitespace-nowrap text-[18px] font-bold leading-none sm:text-[21px] md:text-[26px]">
       <span class={`lowercase ${onDark ? "text-white/70" : "text-[#F26522]"}`}>{SITE.logo.taglineLead}</span>
       <span class={`uppercase ${onDark ? "text-white" : "text-[#E31837]"}`}>{SITE.logo.taglineName}</span>
     </span>
@@ -124,6 +124,27 @@ const videos = `${base}videos/`;
     /* multiply would sink the flying bird into the dark header */
     .upupa-flame-link:not(.on-dark) .upupa-across-video { mix-blend-mode: normal; }
     .upupa-flame-link:not(.on-dark) .upupa-lockup::before { filter: brightness(1.25) saturate(1.15); }
+  }
+  /* phones: bird beside the text, everything scaled to the screen width */
+  @media (max-width: 767.98px) {
+    [data-header] .upupa-flame-link {
+      --fs: clamp(14px, calc((100vw - 190px) / 9.3), 22px);
+      --bird-h: calc(var(--fs) * 1.6) !important;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+    /* reserves the bird's width (tail to beak) plus a 6px gap */
+    [data-header] .upupa-flame-link .upupa-lockup {
+      margin-left: calc(6px + var(--bird-h) * 260 / 421);
+    }
+    [data-header] .upupa-flame-link .upupa-wordmark { font-size: var(--fs); white-space: nowrap; }
+    [data-header] .upupa-flame-link .upupa-tagline { font-size: calc(var(--fs) * 0.75); }
+    /* moves idle and video together, centred on the two text lines */
+    [data-header] .upupa-flame-link .upupa-flight-stage {
+      margin-left: calc(-6px - var(--bird-h) * 590 / 421);
+      bottom: calc(var(--fs) * 0.875 + 1px - var(--bird-h) * 435 / 421);
+    }
   }
 </style>
 
