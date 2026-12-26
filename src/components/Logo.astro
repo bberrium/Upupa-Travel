@@ -20,18 +20,19 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const videos = `${base}videos/`;
 ---
 
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap" />
 <a
   href={href}
   class={`upupa-flame-link shrink-0 ${onDark ? "on-dark" : ""}`}
   aria-label={`${SITE.name} — go to homepage`}
   data-upupa-flame="true"
 >
-  <span class="relative block">
-    <span class="absolute bottom-full right-0 mb-1 flex items-baseline gap-1 whitespace-nowrap text-[10px] font-semibold leading-none tracking-[0.22em] sm:text-[11px]">
-      <span class={onDark ? "text-white/70" : "text-secondary"}>{SITE.logo.taglineLead}</span>
-      <span class={onDark ? "text-white" : "text-tertiary"}>{SITE.logo.taglineName}</span>
+  <span class="upupa-lockup relative block">
+    <span class="absolute bottom-full right-0 mb-0.5 flex items-baseline gap-[0.3em] whitespace-nowrap text-[18px] font-bold leading-none sm:text-[21px] md:text-[26px]">
+      <span class={`lowercase ${onDark ? "text-white/70" : "text-[#F26522]"}`}>{SITE.logo.taglineLead}</span>
+      <span class={`uppercase ${onDark ? "text-white" : "text-[#E31837]"}`}>{SITE.logo.taglineName}</span>
     </span>
-    <span class={`upupa-wordmark font-display font-extrabold tracking-[0.08em] max-[389px]:tracking-[0.02em] ${onDark ? "text-white" : "text-primary"} text-[24px] sm:text-[28px] md:text-[34px]`}><span class="upupa-u"><span class="upupa-letters">{SITE.logo.wordmark.slice(0, 1)}</span><span class="upupa-flight-stage" aria-hidden="true">
+    <span class={`upupa-wordmark uppercase font-extrabold tracking-[0.01em] ${onDark ? "text-white" : "text-[#1C5E9F]"} text-[24px] sm:text-[28px] md:text-[34px]`}><span class="upupa-u"><span class="upupa-letters">{SITE.logo.wordmark.slice(0, 1)}</span><span class="upupa-flight-stage" aria-hidden="true">
         <img class="upupa-idle" src={`${videos}hoopoe-idle.webp`} alt="" width="1920" height="1080" decoding="async" draggable="false" />
         <video class="upupa-across-video" muted playsinline preload="auto" disablepictureinpicture tabindex="-1">
           <source src={`${videos}hoopoe-across.webm`} type="video/webm" />
@@ -103,6 +104,26 @@ const videos = `${base}videos/`;
   .upupa-flame-link:not(.on-dark) .upupa-across-video {
     mix-blend-mode: multiply;
     filter: brightness(1.02); /* lifts near-white to pure white */
+  }
+  .upupa-lockup { font-family: Montserrat, "Nunito", "Poppins", system-ui, sans-serif; }
+  /* watercolor stroke: z-index -1 keeps it under the text and the hoopoe */
+  .upupa-flame-link:not(.on-dark) .upupa-lockup::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -2.25rem -1rem -0.75rem -1.5rem;
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'><filter id='w' x='-10%' y='-20%' width='120%' height='140%'><feTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='4' seed='7'/><feDisplacementMap in='SourceGraphic' scale='16'/></filter><g filter='url(%23w)' fill='none' stroke='%235bc8d8' stroke-linecap='round' stroke-linejoin='round'><path d='M30 80L140 28L100 92L235 28L190 95L320 40L285 90L370 66' stroke-width='27' opacity='.28'/><path d='M45 88L130 45M130 85L225 40M220 82L305 50' stroke-width='14' opacity='.16'/></g></svg>") center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    .upupa-flame-link .upupa-idle,
+    .upupa-flame-link:not(.on-dark) .upupa-across-video,
+    .upupa-flame-link.on-dark .upupa-across-video {
+      filter: brightness(1.15) drop-shadow(0 0 8px rgba(255, 255, 255, 0.45));
+    }
+    /* multiply would sink the flying bird into the dark header */
+    .upupa-flame-link:not(.on-dark) .upupa-across-video { mix-blend-mode: normal; }
+    .upupa-flame-link:not(.on-dark) .upupa-lockup::before { filter: brightness(1.25) saturate(1.15); }
   }
 </style>
 
