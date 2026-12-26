@@ -28,31 +28,35 @@ const videos = `${base}videos/`;
   data-upupa-flame="true"
 >
   <span class="upupa-lockup relative block">
-    <span class="upupa-tagline absolute bottom-full right-0 mb-0.5 flex items-baseline gap-[0.3em] whitespace-nowrap text-[18px] font-bold leading-none sm:text-[21px] md:text-[26px]">
-      <span class={`lowercase ${onDark ? "text-white/70" : "text-[#F26522]"}`}>{SITE.logo.taglineLead}</span>
-      <span class={`uppercase ${onDark ? "text-white" : "text-[#E31837]"}`}>{SITE.logo.taglineName}</span>
-    </span>
-    <span class={`upupa-wordmark uppercase font-extrabold tracking-[0.01em] ${onDark ? "text-white" : "text-[#1C5E9F]"} text-[24px] sm:text-[28px] md:text-[34px]`}><span class="upupa-u"><span class="upupa-letters">{SITE.logo.wordmark.slice(0, 1)}</span><span class="upupa-flight-stage" aria-hidden="true">
+    <span class="upupa-flight-stage" aria-hidden="true">
         <img class="upupa-idle" src={`${videos}hoopoe-idle.webp`} alt="" width="1920" height="1080" decoding="async" draggable="false" />
         <video class="upupa-across-video" muted playsinline preload="auto" disablepictureinpicture tabindex="-1">
           <source src={`${videos}hoopoe-across.webm`} type="video/webm" />
           <source src={`${videos}hoopoe-across.mp4`} type="video/mp4" />
         </video>
-      </span></span><span class="upupa-letters">{SITE.logo.wordmark.slice(1)}</span></span>
+      </span>
+    <span class="upupa-text relative block">
+    <span class="upupa-tagline absolute bottom-full right-0 mb-0.5 flex items-baseline gap-[0.3em] whitespace-nowrap text-[18px] font-bold leading-none sm:text-[21px] md:text-[26px]">
+      <span class={`lowercase ${onDark ? "text-white/70" : "text-[#F26522]"}`}>{SITE.logo.taglineLead}</span>
+      <span class={`uppercase ${onDark ? "text-white" : "text-[#E31837]"}`}>{SITE.logo.taglineName}</span>
+    </span>
+    <span class={`upupa-wordmark uppercase font-extrabold tracking-[0.01em] ${onDark ? "text-white" : "text-[#1C5E9F]"} text-[24px] sm:text-[28px] md:text-[34px]`}><span class="upupa-u"><span class="upupa-letters">{SITE.logo.wordmark.slice(0, 1)}</span></span><span class="upupa-letters">{SITE.logo.wordmark.slice(1)}</span></span>
+    </span>
   </span>
 </a>
 
 <style is:global>
   .upupa-flame-link {
     --bird-h: 2.5rem;   /* resting bird height */
-    --cap-gap: 0.14em;  /* space above capitals; nudge if feet float */
+    --wm: 24px;         /* wordmark font size, matches the text-[..] classes */
     display: inline-block;
     padding-top: calc(var(--bird-h) * 1.35); /* headroom for the flight */
     align-self: flex-end;
     text-decoration: none;
     border-radius: 8px;
   }
-  @media (min-width: 768px) { .upupa-flame-link { --bird-h: 3.25rem; } }
+  @media (min-width: 640px) { .upupa-flame-link { --wm: 28px; } }
+  @media (min-width: 768px) { .upupa-flame-link { --bird-h: 3.25rem; --wm: 34px; } }
   [data-header][data-scrolled] .upupa-flame-link { --bird-h: 2.25rem; }
   .upupa-flame-link:focus-visible { outline: 2px solid #ee2ea8; outline-offset: 5px; }
   .upupa-wordmark { display: block; line-height: 1; white-space: nowrap; }
@@ -67,7 +71,7 @@ const videos = `${base}videos/`;
     position: absolute;
     left: 0;
     margin-left: calc(var(--bird-h) * -400 / 421);
-    bottom: calc(100% - var(--cap-gap) - var(--bird-h) * 325 / 421);
+    bottom: calc(100% - var(--wm) * 0.14 - var(--bird-h) * 325 / 421);
     background: transparent !important;
     width: calc(var(--bird-h) * 1920 / 421);
     height: calc(var(--bird-h) * 1080 / 421);
@@ -107,7 +111,7 @@ const videos = `${base}videos/`;
   }
   .upupa-lockup { font-family: Montserrat, "Nunito", "Poppins", system-ui, sans-serif; }
   /* watercolor stroke: z-index -1 keeps it under the text and the hoopoe */
-  .upupa-flame-link:not(.on-dark) .upupa-lockup::before {
+  .upupa-flame-link:not(.on-dark) .upupa-text::before {
     content: "";
     position: absolute;
     z-index: -1;
@@ -123,28 +127,50 @@ const videos = `${base}videos/`;
     }
     /* multiply would sink the flying bird into the dark header */
     .upupa-flame-link:not(.on-dark) .upupa-across-video { mix-blend-mode: normal; }
-    .upupa-flame-link:not(.on-dark) .upupa-lockup::before { filter: brightness(1.25) saturate(1.15); }
+    .upupa-flame-link:not(.on-dark) .upupa-text::before { filter: brightness(1.25) saturate(1.15); }
   }
-  /* phones: bird beside the text, everything scaled to the screen width */
+  /* phones: strict row, hoopoe cropped to its own box left of the text */
   @media (max-width: 767.98px) {
     [data-header] .upupa-flame-link {
-      --fs: clamp(14px, calc((100vw - 190px) / 9.3), 22px);
-      --bird-h: calc(var(--fs) * 1.6) !important;
-      display: flex;
-      align-items: center;
+      --fs: clamp(14px, calc((100vw - 192px) / 9.42), 22px);
+      --bird-h: calc(var(--fs) * 1.75) !important;
       min-width: 0;
     }
-    /* reserves the bird's width (tail to beak) plus a 6px gap */
     [data-header] .upupa-flame-link .upupa-lockup {
-      margin-left: calc(6px + var(--bird-h) * 260 / 421);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
     }
-    [data-header] .upupa-flame-link .upupa-wordmark { font-size: var(--fs); white-space: nowrap; }
-    [data-header] .upupa-flame-link .upupa-tagline { font-size: calc(var(--fs) * 0.75); }
-    /* moves idle and video together, centred on the two text lines */
     [data-header] .upupa-flame-link .upupa-flight-stage {
-      margin-left: calc(-6px - var(--bird-h) * 590 / 421);
-      bottom: calc(var(--fs) * 0.875 + 1px - var(--bird-h) * 435 / 421);
+      position: relative;
+      left: auto;
+      bottom: auto;
+      margin: 0;
+      flex-shrink: 0;
+      overflow: hidden;
+      width: calc(var(--bird-h) * 260 / 421);
+      height: var(--bird-h);
     }
+    /* show only the bird's part of the 1920x1080 frame */
+    [data-header] .upupa-flame-link .upupa-flight-stage > * {
+      inset: auto;
+      left: calc(var(--bird-h) * -330 / 421);
+      top: calc(var(--bird-h) * -435 / 421);
+      width: calc(var(--bird-h) * 1920 / 421);
+      height: calc(var(--bird-h) * 1080 / 421);
+    }
+    [data-header] .upupa-flame-link .upupa-across-video.is-high { transform: none; }
+    [data-header] .upupa-flame-link .upupa-text { display: flex; flex-direction: column; align-items: flex-end; }
+    [data-header] .upupa-flame-link .upupa-tagline { position: static; font-size: calc(var(--fs) * 0.75); }
+    [data-header] .upupa-flame-link .upupa-wordmark { font-size: var(--fs); }
+  }
+  /* in the cropped box, the halo goes on the wrapper so it isn't cut off */
+  @media (max-width: 767.98px) and (prefers-color-scheme: dark) {
+    [data-header] .upupa-flame-link .upupa-flight-stage {
+      filter: brightness(1.15) drop-shadow(0 0 8px rgba(255, 255, 255, 0.45));
+    }
+    [data-header] .upupa-flame-link .upupa-flight-stage > * { filter: none !important; }
   }
 </style>
 
@@ -179,6 +205,9 @@ const videos = `${base}videos/`;
         ) return;
 
         playUpupaSound();
+
+        // Safari gets the opaque MP4: on a dark header, keep the still bird and just navigate
+        if (apple && matchMedia("(prefers-color-scheme: dark)").matches) return;
 
         // missing or unsupported: let the link work normally
         if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
